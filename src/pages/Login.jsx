@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
+import { guardarSesion } from '../auth/sesion';
+import { validarUsuario, MAX_USUARIO, MAX_PASSWORD } from '../utils/validacion';
 
 export default function Login() {
   const [usuario, setUsuario] = useState('');
@@ -13,14 +15,23 @@ export default function Login() {
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
+
+    // Primera capa contra inyección SQL. La contraseña no se filtra a propósito:
+    // puede llevar cualquier símbolo y nunca entra a una consulta; el back solo la compara con bcrypt.
+    const usuarioLimpio = usuario.trim();
+    const errorUsuario = validarUsuario(usuarioLimpio);
+    if (errorUsuario) {
+      setError(errorUsuario);
+      return;
+    }
+
     setCargando(true);
 
     try {
-      const res = await api.post('/login', { usuario, password });
+      const res = await api.post('/login', { usuario: usuarioLimpio, password });
 
-      // Guardamos el token de sesión y el rol del usuario
-      localStorage.setItem('token', res.data.token);
-      localStorage.setItem('rol', res.data.rol);
+      // Guardamos el token de sesión, el rol y el nombre de usuario
+      guardarSesion({ token: res.data.token, rol: res.data.rol, usuario: usuarioLimpio });
 
       navigate('/dashboard');
     } catch (err) {
@@ -56,6 +67,7 @@ export default function Login() {
                 type="text"
                 autoComplete="username"
                 autoFocus
+                maxLength={MAX_USUARIO}
                 value={usuario}
                 onChange={(e) => setUsuario(e.target.value)}
                 required
@@ -69,6 +81,7 @@ export default function Login() {
                   id="password"
                   type={verPassword ? 'text' : 'password'}
                   autoComplete="current-password"
+                  maxLength={MAX_PASSWORD}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -116,21 +129,8 @@ function IconoOcultar() {
 }
 
 const css = `
-@import url('https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap');
-
+/* La paleta (--acento, --superficie, etc.) y la fuente vienen de src/index.css */
 .login {
-  --acento: #3d5cf0;
-  --acento-hover: #566fff;
-  --superficie: #14171f;
-  --campo: #0c0e14;
-  --borde: #2a3040;
-  --borde-hover: #444c63;
-  --texto: #e8eaf2;
-  --texto-suave: #9aa1b5;
-  --error: #ffb4ab;
-  --error-borde: #f04438;
-  --error-fondo: #3a1618;
-
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -148,6 +148,7 @@ const css = `
 .login-card {
   width: 100%;
   max-width: 420px;
+  text-align: center;
   padding: clamp(24px, 6vw, 40px);
   border: 1px solid var(--borde);
   border-top: 3px solid var(--acento);
