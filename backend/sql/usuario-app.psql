@@ -1,0 +1,25 @@
+-- Usuario de base de datos con el que se conecta el back: solo los permisos que necesita.
+-- Si alguien lograra usar la conexión del back, no podría borrar tablas, crear usuarios
+-- de base de datos ni editar o borrar la bitácora.
+--
+-- Se ejecuta después de 01-esquema.sql, con psql (no en TablePlus, porque usa una variable de psql).
+-- En la VM, desde la carpeta del proyecto, tomando la contraseña de backend/.env:
+--   DB_PASSWORD=$(grep '^DB_PASSWORD=' backend/.env | cut -d= -f2-)
+--   sudo -u postgres psql -v ON_ERROR_STOP=1 -d NOMBRE_DE_LA_BD -v app_password="$DB_PASSWORD" < backend/sql/usuario-app.psql
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'app_proyecto') THEN
+    CREATE ROLE app_proyecto LOGIN;
+  END IF;
+END
+$$;
+
+ALTER ROLE app_proyecto PASSWORD :'app_password';
+
+GRANT USAGE ON SCHEMA public TO app_proyecto;
+GRANT SELECT, INSERT, UPDATE, DELETE ON items TO app_proyecto;
+GRANT SELECT, INSERT, UPDATE ON usuarios TO app_proyecto;          -- sin DELETE
+GRANT SELECT, INSERT ON bitacora TO app_proyecto;                  -- la bitácora no se edita ni se borra
+GRANT SELECT, INSERT, DELETE ON tokens_revocados TO app_proyecto;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_proyecto;

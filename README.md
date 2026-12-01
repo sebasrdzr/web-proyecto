@@ -1,6 +1,12 @@
 # web-proyecto
 
-Front web del proyecto, hecho con React y Vite. Se conecta a un back propio por HTTPS; la app móvil debe usar ese mismo back.
+Proyecto con front web (React y Vite, en la raíz) y back (Node.js, Express y PostgreSQL, en [`backend/`](backend/README.md)). La app móvil debe usar ese mismo back.
+
+## En el servidor
+
+La página principal sigue en Vercel. En la máquina virtual corren el back y nginx en Docker, conectados al PostgreSQL instalado ahí, y Tailscale Funnel los publica con HTTPS. Los pasos están en [DESPLIEGUE.md](DESPLIEGUE.md).
+
+El README del back explica cómo desarrollarlo en tu computadora, cómo probar la seguridad y cómo se protege el acceso remoto a la base de datos.
 
 ## Correr en local
 
@@ -12,7 +18,7 @@ Todo lo que empieza con `VITE_` queda dentro del JS que descarga el navegador. E
 
 ## Back simulado (solo para desarrollo)
 
-Mientras no exista el back real, `mock/back-simulado.mjs` responde en las mismas rutas y con el mismo formato que describe este README, con los datos en memoria.
+Para trabajar en el front sin levantar la base de datos, `mock/back-simulado.mjs` responde en las mismas rutas y con el mismo formato que describe este README, con los datos en memoria.
 
 1. En una terminal: `npm run mock`. Queda en `http://localhost:3000/api`, la misma URL de `.env.example`.
 2. En otra terminal: `npm run dev`.
@@ -36,7 +42,7 @@ En Vercel, en Settings > Environment Variables, define `VITE_API_URL` con la URL
 
 ## Lo que el front espera del back
 
-Todas las rutas, menos `/login`, reciben el token en el encabezado `Authorization: Bearer <token>`.
+Todas las rutas, menos `/login` y `/salud`, reciben el token en el encabezado `Authorization: Bearer <token>`.
 
 | Método y ruta | Envía | Responde |
 |---|---|---|
@@ -45,7 +51,9 @@ Todas las rutas, menos `/login`, reciben el token en el encabezado `Authorizatio
 | `POST /items` (solo admin) | `{ nombre, descripcion }` | cualquier 2xx |
 | `PUT /items/:id` (solo admin) | `{ nombre, descripcion }` | cualquier 2xx |
 | `DELETE /items/:id` (solo admin) | — | cualquier 2xx |
-| `GET /logs` (solo admin) | — | `[{ fecha, usuario, accion }]`, del más reciente al más antiguo |
+| `GET /logs` (solo admin) | — | `[{ fecha, usuario, accion, ip }]`, del más reciente al más antiguo |
+| `POST /logout` | — | `204`; desde ese momento el token ya no sirve |
+| `GET /salud` | — | `{ ok: true }` si la API y la base de datos responden (sin token) |
 
 Campos de cada registro en `GET /items`:
 
@@ -72,7 +80,7 @@ Hay un solo panel (`/dashboard`) que cambia según el rol. Lo que ve y puede hac
 | Eliminar registros | Sí | No (pendiente de decidir) |
 | Ver la bitácora de auditoría | Sí | No |
 
-Para cambiar un permiso hay que editar `src/roles.js` y también la regla equivalente en el back. El front solo esconde botones y secciones; quien protege de verdad es el back, que debe sacar el rol del token y responder `403` cuando no hay permiso.
+Para cambiar un permiso hay que editar `src/roles.js` (front), `backend/src/permisos.js` (back) y, si lo usan, `mock/back-simulado.mjs`. El front solo esconde botones y secciones; quien protege de verdad es el back, que revisa el rol en cada ruta y responde `403` cuando no hay permiso.
 
 ## Validación en el front
 
@@ -84,4 +92,4 @@ Antes de enviar datos, el front los valida con una lista de caracteres permitido
 
 Las columnas de la base de datos deben aceptar esos largos, por ejemplo `VARCHAR(100)` y `VARCHAR(255)`.
 
-Esta validación es solo la primera capa, porque cualquiera puede llamar a la API sin pasar por el navegador. El back tiene que usar consultas parametrizadas y guardar las contraseñas hasheadas con bcrypt.
+Esta validación es solo la primera capa, porque cualquiera puede llamar a la API sin pasar por el navegador. El back repite las mismas reglas, usa consultas parametrizadas y guarda las contraseñas hasheadas con bcrypt.

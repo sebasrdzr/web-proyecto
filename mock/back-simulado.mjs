@@ -70,6 +70,11 @@ async function atender(req, res, ruta) {
   if (!sesion) return responder(res, 401, { mensaje: 'Token inválido o vencido.' });
   const puede = PERMISOS[sesion.rol];
 
+  if (req.method === 'POST' && ruta === '/logout') {
+    anotar(sesion.usuario, 'Cerró sesión');
+    return responder(res, 204);
+  }
+
   if (req.method === 'GET' && ruta === '/items') {
     const campos = CAMPOS_POR_ROL[sesion.rol];
     return responder(res, 200, items.map((item) => soloCampos(item, campos)));

@@ -144,7 +144,13 @@ export default function Dashboard() {
     setConfirmandoId(id);
   };
 
-  const cerrarSesion = () => {
+  const cerrarSesion = async () => {
+    // Avisa al back para que el token deje de servir; si no responde en 3 s, se cierra igual
+    try {
+      await api.post('/logout', null, { timeout: 3000 });
+    } catch {
+      // Sin conexión o token ya vencido: la sesión local se borra de todos modos
+    }
     borrarSesion();
     navigate('/login');
   };
