@@ -2,10 +2,12 @@
 -- Si alguien lograra usar la conexión del back, no podría borrar tablas, crear usuarios
 -- de base de datos ni editar o borrar la bitácora.
 --
--- Se ejecuta después de 01-esquema.sql, con psql (no en TablePlus, porque usa una variable de psql).
+-- Se ejecuta después de 01-esquema.sql, con psql (no en TablePlus, porque usa variables de psql).
 -- En la VM, desde la carpeta del proyecto, tomando la contraseña de backend/.env:
 --   DB_PASSWORD=$(grep '^DB_PASSWORD=' backend/.env | cut -d= -f2-)
---   sudo -u postgres psql -v ON_ERROR_STOP=1 -d NOMBRE_DE_LA_BD -v app_password="$DB_PASSWORD" < backend/sql/usuario-app.psql
+--   docker exec -i proyecto_postgres psql -U postgres -d proyecto_db -v ON_ERROR_STOP=1 -v app_password="$DB_PASSWORD" < backend/sql/usuario-app.psql
+--   unset DB_PASSWORD
+-- Se puede volver a ejecutar: así se cambia la contraseña de app_proyecto.
 
 DO $$
 BEGIN
@@ -16,6 +18,10 @@ END
 $$;
 
 ALTER ROLE app_proyecto PASSWORD :'app_password';
+
+-- Permiso para conectarse a la base de datos actual (psql pone su nombre en la variable DBNAME).
+-- Hace falta cuando a PUBLIC se le quitó CONNECT, como en proyecto_db.
+GRANT CONNECT ON DATABASE :"DBNAME" TO app_proyecto;
 
 GRANT USAGE ON SCHEMA public TO app_proyecto;
 GRANT SELECT, INSERT, UPDATE, DELETE ON items TO app_proyecto;

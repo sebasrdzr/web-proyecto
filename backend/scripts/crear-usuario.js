@@ -1,10 +1,11 @@
 // Crea un usuario (o le cambia la contraseña y el rol si ya existe) con la contraseña hasheada.
 //
-//   npm run crear-usuario -- <usuario> <rol>          rol: admin o usuario
-//   docker compose exec backend npm run crear-usuario -- admin admin
+//   npm run crear-usuario -- <usuario> <rol>                           rol: admin o usuario
+//   docker compose exec backend node scripts/crear-usuario.js admin admin    (en la VM)
 //
-// La contraseña se pide en la terminal y no se muestra, para que no quede en el historial.
-import readline from 'node:readline/promises';
+// La contraseña se pide en la terminal y no se muestra, para que no quede en pantalla ni en el historial.
+// Es el readline clásico a propósito: el de 'node:readline/promises' ignora _writeToOutput y la mostraría.
+import readline from 'node:readline';
 import bcrypt from 'bcryptjs';
 import { consulta, pool } from '../src/db.js';
 import { PERMISOS } from '../src/permisos.js';

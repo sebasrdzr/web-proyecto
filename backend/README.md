@@ -4,7 +4,7 @@ API del proyecto, hecha con Node.js, Express y PostgreSQL. La usan el front web 
 
 ## En la VM
 
-El back y nginx corren en Docker y se conectan al PostgreSQL instalado en la VM. nginx también sirve una copia del front y reenvía `/api` al back. Los pasos están en [DESPLIEGUE.md](../DESPLIEGUE.md).
+El back y nginx corren en Docker. El back se conecta al contenedor de PostgreSQL que ya existía en la VM (`proyecto_postgres`, base `proyecto_db`) por la red de Docker de ese contenedor. nginx también sirve una copia del front y reenvía `/api` al back. Los pasos están en [DESPLIEGUE.md](../DESPLIEGUE.md).
 
 ## Correr en desarrollo
 
@@ -58,7 +58,7 @@ curl -i -X POST http://localhost:3000/api/items -H "Content-Type: application/js
   -H "Authorization: Bearer EL_TOKEN" -d '{"nombre":"x; DROP TABLE items","descripcion":"prueba"}'
 ```
 
-En la base de datos, desde TablePlus o en la VM con `sudo -u postgres psql -d NOMBRE_DE_LA_BD`:
+En la base de datos, desde TablePlus o en la VM con `docker exec -it proyecto_postgres psql -U postgres -d proyecto_db`:
 
 ```sql
 -- Últimos movimientos
@@ -75,9 +75,9 @@ UPDATE usuarios SET bloqueado_hasta = NULL, intentos_fallidos = 0 WHERE usuario 
 
 TablePlus se conecta a PostgreSQL por la red de Tailscale. El tráfico va cifrado y solo llegan las computadoras agregadas a su red de Tailscale. Para que siga así:
 
-- En `pg_hba.conf`, las conexiones remotas se limitan a `100.64.0.0/10` (Tailscale) y, para el usuario del back, a la red de Docker.
-- El firewall de la VM solo deja entrar por Tailscale (paso 5 de DESPLIEGUE.md).
-- Para administrar se usa un usuario de PostgreSQL con contraseña fuerte. El back usa `app_proyecto`, con permisos mínimos.
+- El contenedor `proyecto_postgres` publica el puerto 5432 solo en IPs específicas, entre ellas la de Tailscale, y no en todas las redes de la VM. Docker se salta el firewall, así que esa lista es la que decide quién llega.
+- El back no usa esas IPs: llega a la base de datos por la red interna de Docker.
+- Cada persona entra con su propio usuario de PostgreSQL, y a `PUBLIC` se le quitó el permiso de conectarse a `proyecto_db`. El back usa `app_proyecto`, con permisos mínimos.
 
 ## Pendiente
 

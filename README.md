@@ -4,7 +4,7 @@ Proyecto con front web (React y Vite, en la raíz) y back (Node.js, Express y Po
 
 ## En el servidor
 
-La página principal sigue en Vercel. En la máquina virtual corren el back y nginx en Docker, conectados al PostgreSQL instalado ahí, y Tailscale Funnel los publica con HTTPS. Los pasos están en [DESPLIEGUE.md](DESPLIEGUE.md).
+La página principal sigue en Vercel. En la máquina virtual corren el back y nginx en Docker, conectados al contenedor de PostgreSQL que ya existía ahí (`proyecto_postgres`), y Tailscale Funnel los publica con HTTPS. Los pasos están en [DESPLIEGUE.md](DESPLIEGUE.md).
 
 El README del back explica cómo desarrollarlo en tu computadora, cómo probar la seguridad y cómo se protege el acceso remoto a la base de datos.
 

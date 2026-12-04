@@ -1,6 +1,6 @@
 -- Tablas del proyecto. Se ejecuta una sola vez, con un usuario administrador de PostgreSQL
 -- (no con app_proyecto). En la VM, desde la carpeta del proyecto:
---   sudo -u postgres psql -v ON_ERROR_STOP=1 -d NOMBRE_DE_LA_BD < backend/sql/01-esquema.sql
+--   docker exec -i proyecto_postgres psql -U postgres -d proyecto_db -v ON_ERROR_STOP=1 < backend/sql/01-esquema.sql
 -- También se puede pegar y ejecutar en TablePlus.
 
 CREATE TABLE IF NOT EXISTS usuarios (

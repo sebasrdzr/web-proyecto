@@ -1,4 +1,5 @@
-# Back y front en Docker. PostgreSQL NO va en Docker: es el que está instalado en la VM.
+# Back y front en Docker. La base de datos es el contenedor proyecto_postgres, que ya existía
+# (lo levanta el compose.yaml de servidor-proyecto): este archivo no lo crea ni lo detiene.
 #   docker compose up -d --build     → el front y la API quedan en http://localhost:8080
 # Antes: copia backend/.env.example como backend/.env y llénalo (ver DESPLIEGUE.md).
 
@@ -8,12 +9,14 @@ services:
     restart: unless-stopped
     env_file: ./backend/.env
     environment:
-      # Desde el contenedor, "host.docker.internal" es la propia VM, donde corre PostgreSQL
-      DB_HOST: host.docker.internal
-      # Las peticiones pasan por 2 intermediarios (Tailscale Funnel y nginx): así se registra la IP real
+      # Nombre del contenedor de PostgreSQL dentro de su red de Docker
+      DB_HOST: proyecto_postgres
+      # Las peticiones pasan por 2 intermediarios (Tailscale Funnel y nginx): así se registra la IP real.
+      # Si se entra directo a nginx, sin Funnel, va 1.
       CONFIAR_EN_PROXY: 2
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - postgres_net
     # Sin puertos publicados: solo se llega a él a través de nginx (frontend)
 
   frontend:
@@ -22,5 +25,12 @@ services:
     depends_on:
       - backend
     ports:
-      # Solo dentro de la VM: hacia afuera se publica con Tailscale Funnel (HTTPS)
+      # Solo dentro de la VM: hacia afuera lo publica Tailscale Funnel con HTTPS.
+      # Docker se salta ufw: con "8080:80" quedaría abierto, sin cifrar, en todas las redes de la VM.
       - "127.0.0.1:8080:80"
+
+networks:
+  # Red del proyecto servidor-proyecto, donde está proyecto_postgres
+  postgres_net:
+    external: true
+    name: servidor-proyecto_proyecto_network
