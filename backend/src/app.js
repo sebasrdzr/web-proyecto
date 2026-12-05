@@ -1,3 +1,4 @@
+import { rutasUsuarios } from './usuarios.js';
 import cors from 'cors';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -16,12 +17,13 @@ app.use(helmet()); // cabeceras de seguridad (y quita "X-Powered-By: Express")
 app.use(
   cors({
     origin: config.origenesPermitidos, // solo estos dominios pueden llamar a la API desde un navegador
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    methods: ['GET', 'POST', 'PUT','PATCH', 'DELETE'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     maxAge: 600,
   }),
 );
 app.use(express.json({ limit: '10kb' }));
+app.use('/api/usuarios', rutasUsuarios);
 
 // En la consola del servidor quedan los cambios y los errores (las consultas de cada 5 s no)
 app.use((req, res, next) => {

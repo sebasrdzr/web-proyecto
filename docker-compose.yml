@@ -2,19 +2,18 @@
 #   docker compose up -d --build     → el front y la API quedan en http://localhost:8080
 # Antes: copia backend/.env.example como backend/.env y llénalo (ver DESPLIEGUE.md).
 
+
 services:
   backend:
     build: ./backend
     restart: unless-stopped
     env_file: ./backend/.env
     environment:
-      # Desde el contenedor, "host.docker.internal" es la propia VM, donde corre PostgreSQL
-      DB_HOST: host.docker.internal
-      # Las peticiones pasan por 2 intermediarios (Tailscale Funnel y nginx): así se registra la IP real
-      CONFIAR_EN_PROXY: 2
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    # Sin puertos publicados: solo se llega a él a través de nginx (frontend)
+      DB_HOST: proyecto_postgres
+      CONFIAR_EN_PROXY: 1
+    networks:
+      - default
+      - postgres_net
 
   frontend:
     build: .
@@ -22,5 +21,9 @@ services:
     depends_on:
       - backend
     ports:
-      # Solo dentro de la VM: hacia afuera se publica con Tailscale Funnel (HTTPS)
-      - "127.0.0.1:8080:80"
+      - "8080:80"
+
+networks:
+  postgres_net:
+    external: true
+    name: servidor-proyecto_proyecto_network

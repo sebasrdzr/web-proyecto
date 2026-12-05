@@ -46,3 +46,20 @@ export function leerRegistro(cuerpo) {
     validarTexto(nombre, 'Nombre', MAX_NOMBRE) || validarTexto(descripcion, 'Descripción', MAX_DESCRIPCION);
   return error ? { error } : { datos: { nombre, descripcion } };
 }
+
+export function validarPassword(password) {
+  if (typeof password !== 'string') {
+    return 'La contraseña no es válida.';
+  }
+
+  if (password.length < MIN_PASSWORD_NUEVA || password.length > MAX_PASSWORD) {
+    return `La contraseña debe tener entre ${MIN_PASSWORD_NUEVA} y ${MAX_PASSWORD} caracteres.`;
+  }
+
+  // bcrypt solo procesa hasta 72 bytes
+  if (Buffer.byteLength(password, 'utf8') > 72) {
+    return 'La contraseña supera el límite permitido por bcrypt.';
+  }
+
+  return '';
+}
