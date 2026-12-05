@@ -1,4 +1,6 @@
-
+// /api/usuarios: el admin administra las cuentas de la aplicación (no las de PostgreSQL).
+// Al cambiar el rol, el estado o la contraseña de una cuenta se sube su token_version,
+// así que las sesiones que tenía abiertas dejan de servir.
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { autenticar, permitir } from './auth.js';

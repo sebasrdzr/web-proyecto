@@ -90,8 +90,10 @@ docker compose exec backend node scripts/crear-usuario.js admin admin
 docker compose exec backend node scripts/crear-usuario.js maria usuario
 ```
 
+- Los roles son `admin`, `editor`, `usuario` y `lectura` (qué puede hacer cada uno está en el README).
 - La contraseña se pide dos veces, no se muestra al escribirla y debe tener de 8 a 64 caracteres.
-- Si el usuario ya existe, el comando le cambia la contraseña y el rol, y lo desbloquea.
+- Después, el admin también puede crear y administrar cuentas desde la API (`/api/usuarios`).
+- Si el usuario ya existe, el comando le cambia la contraseña y el rol, lo desbloquea, lo reactiva y cierra sus sesiones abiertas. Sirve para recuperar al admin.
 
 Estos usuarios son los de la página y la app móvil. No tienen nada que ver con los usuarios de PostgreSQL (`juan`, `dba_user`, etc.), que sirven para entrar a la base de datos con TablePlus.
 
@@ -135,6 +137,8 @@ cd web-proyecto
 git pull
 docker compose up -d --build
 ```
+
+Si el `pull` trajo cambios en `backend/sql/`, antes del `docker compose up` repite los dos comandos del paso 4. Se pueden volver a ejecutar sin perder datos.
 
 ## Cambiar los secretos del back
 

@@ -1,4 +1,10 @@
+// Qué ve y qué puede hacer cada rol en el panel. Para cambiar permisos en el
+// front solo se toca este archivo, pero el back tiene que aplicar las mismas
+// reglas (backend/src/permisos.js): si un rol no tiene permiso, responde 403
+// aunque alguien modifique el front.
 
+// Columnas que puede mostrar la tabla de registros. La clave es el nombre del
+// campo que manda el back.
 export const COLUMNAS = {
   id: { titulo: 'ID' },
   nombre: { titulo: 'Nombre' },
@@ -65,6 +71,7 @@ export const ROLES = {
   },
 };
 
+// Un rol desconocido (o alterado a mano) recibe los permisos más bajos
 export function obtenerRol(rol) {
   const clave = Object.hasOwn(ROLES, rol) ? rol : 'lectura';
   return { clave, ...ROLES[clave] };

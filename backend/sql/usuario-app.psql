@@ -1,6 +1,7 @@
 -- Usuario de base de datos con el que se conecta el back: solo los permisos que necesita.
 -- Si alguien lograra usar la conexión del back, no podría borrar tablas, crear usuarios
 -- de base de datos ni editar o borrar la bitácora.
+-- Si cambian estos permisos, vuelvan a ejecutarlo: GRANT solo agrega, no quita lo que ya había.
 --
 -- Se ejecuta después de 01-esquema.sql, con psql (no en TablePlus, porque usa variables de psql).
 -- En la VM, desde la carpeta del proyecto, tomando la contraseña de backend/.env:
@@ -25,7 +26,7 @@ GRANT CONNECT ON DATABASE :"DBNAME" TO app_proyecto;
 
 GRANT USAGE ON SCHEMA public TO app_proyecto;
 GRANT SELECT, INSERT, UPDATE, DELETE ON items TO app_proyecto;
-GRANT SELECT, INSERT, UPDATE ON usuarios TO app_proyecto;          -- sin DELETE
+GRANT SELECT, INSERT, UPDATE, DELETE ON usuarios TO app_proyecto;  -- DELETE: el admin elimina cuentas desde /api/usuarios
 GRANT SELECT, INSERT ON bitacora TO app_proyecto;                  -- la bitácora no se edita ni se borra
 GRANT SELECT, INSERT, DELETE ON tokens_revocados TO app_proyecto;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_proyecto;

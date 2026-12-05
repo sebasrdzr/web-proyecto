@@ -1,6 +1,7 @@
-// Crea un usuario (o le cambia la contraseña y el rol si ya existe) con la contraseña hasheada.
+// Crea un usuario con la contraseña hasheada. Si ya existe, le cambia la contraseña y el rol,
+// lo desbloquea, lo reactiva y cierra sus sesiones abiertas (sirve para recuperar al admin).
 //
-//   npm run crear-usuario -- <usuario> <rol>                           rol: admin o usuario
+//   npm run crear-usuario -- <usuario> <rol>          rol: admin, editor, usuario o lectura
 //   docker compose exec backend node scripts/crear-usuario.js admin admin    (en la VM)
 //
 // La contraseña se pide en la terminal y no se muestra, para que no quede en pantalla ni en el historial.
@@ -8,8 +9,8 @@
 import readline from 'node:readline';
 import bcrypt from 'bcryptjs';
 import { consulta, pool } from '../src/db.js';
-import { PERMISOS } from '../src/permisos.js';
-import { MAX_PASSWORD, MIN_PASSWORD_NUEVA, validarUsuario } from '../src/validacion.js';
+import { ROLES_VALIDOS } from '../src/permisos.js';
+import { validarPassword, validarUsuario } from '../src/validacion.js';
 
 const [usuario, rol] = process.argv.slice(2);
 
@@ -18,10 +19,10 @@ function salir(mensaje) {
   process.exit(1);
 }
 
-if (!usuario || !rol) salir('Uso: npm run crear-usuario -- <usuario> <rol>   (rol: admin o usuario)');
+if (!usuario || !rol) salir(`Uso: npm run crear-usuario -- <usuario> <rol>   (rol: ${ROLES_VALIDOS.join(', ')})`);
 const errorUsuario = validarUsuario(usuario);
 if (errorUsuario) salir(errorUsuario);
-if (!Object.hasOwn(PERMISOS, rol)) salir(`Rol no válido: usa ${Object.keys(PERMISOS).join(' o ')}.`);
+if (!ROLES_VALIDOS.includes(rol)) salir(`Rol no válido: usa ${ROLES_VALIDOS.join(', ')}.`);
 
 const esTerminal = Boolean(process.stdin.isTTY);
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: esTerminal });
@@ -51,16 +52,16 @@ const confirmacion = await preguntarOculto('Repítela: ');
 rl.close();
 
 if (password !== confirmacion) salir('Las contraseñas no coinciden.');
-if (password.length < MIN_PASSWORD_NUEVA || password.length > MAX_PASSWORD) {
-  salir(`La contraseña debe tener entre ${MIN_PASSWORD_NUEVA} y ${MAX_PASSWORD} caracteres.`);
-}
+const errorPassword = validarPassword(password);
+if (errorPassword) salir(errorPassword);
 
 const hash = await bcrypt.hash(password, 12);
 const { rows: [creado] } = await consulta(
   `INSERT INTO usuarios (usuario, password_hash, rol) VALUES ($1, $2, $3)
    ON CONFLICT (usuario) DO UPDATE
      SET password_hash = EXCLUDED.password_hash, rol = EXCLUDED.rol,
-         intentos_fallidos = 0, bloqueado_hasta = NULL
+         intentos_fallidos = 0, bloqueado_hasta = NULL,
+         activo = TRUE, token_version = usuarios.token_version + 1
    RETURNING (xmax = 0) AS nuevo`,
   [usuario, hash, rol],
 );

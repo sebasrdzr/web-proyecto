@@ -1,4 +1,6 @@
-
+// Qué puede hacer cada rol. Debe coincidir con src/roles.js del front (allá solo se
+// esconden botones; aquí es donde de verdad se permite o se rechaza con 403) y con
+// la lista de roles de usuarios_rol_check en sql/01-esquema.sql.
 export const ROLES_VALIDOS = ['admin', 'editor', 'usuario', 'lectura'];
 
 export const PERMISOS = {
@@ -35,6 +37,7 @@ export const PERMISOS = {
   },
 };
 
+// Campos de cada registro que recibe cada rol en GET /api/items
 export const CAMPOS_POR_ROL = {
   admin: [
     'id',

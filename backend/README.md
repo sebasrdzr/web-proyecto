@@ -24,25 +24,26 @@ Los usuarios se crean con `npm run crear-usuario -- admin admin`. La contraseña
 | `src/app.js` | Seguridad global (helmet, CORS, límites por IP), rutas y manejo de errores |
 | `src/auth.js` | Login con bloqueo, tokens JWT, cierre de sesión y permisos por rol |
 | `src/items.js` | Alta, consulta, edición y borrado de registros |
+| `src/usuarios.js` | Administración de cuentas (solo admin): alta, rol, activar o desactivar, contraseña y borrado |
 | `src/bitacora.js` | Bitácora de auditoría |
 | `src/db.js` | Conexión a PostgreSQL; todas las consultas van con parámetros |
 | `src/permisos.js` | Qué puede hacer cada rol (debe coincidir con `src/roles.js` del front) |
 | `src/validacion.js` | Lista blanca de caracteres (la misma que el front) |
-| `sql/01-esquema.sql` | Tablas |
+| `sql/01-esquema.sql` | Tablas (se puede volver a ejecutar: actualiza las de versiones anteriores) |
 | `sql/usuario-app.psql` | Usuario de base de datos del back, con permisos mínimos |
-| `scripts/crear-usuario.js` | Alta de usuarios con la contraseña hasheada |
+| `scripts/crear-usuario.js` | Alta de usuarios con la contraseña hasheada; también recupera al admin si lo bloquean o desactivan |
 
 ## Cómo cubre los requisitos
 
 | Requisito | Cómo |
 |---|---|
 | Contraseñas hasheadas | bcrypt con costo 12; en la tabla solo queda el hash |
-| Tipo de sesión | Tokens JWT firmados con `JWT_SECRETO` que vencen en 1 hora. Al cerrar sesión, el token queda revocado aunque no haya vencido |
+| Tipo de sesión | Tokens JWT firmados con `JWT_SECRETO` que vencen en 1 hora. Al cerrar sesión, el token queda revocado aunque no haya vencido. Si el admin cambia el rol, la contraseña o desactiva la cuenta, todas sus sesiones dejan de servir (`token_version`) |
 | Inyección SQL | Todas las consultas son parametrizadas (`$1`, `$2`…), más la misma lista blanca del front. Los errores de la base de datos nunca se mandan al cliente |
 | Bloqueo por intentos | 5 intentos fallidos bloquean la cuenta 15 minutos (se guarda en la tabla `usuarios`), más un límite de 20 intentos de login por IP cada 15 minutos |
-| Permisos distintos | Cada ruta revisa el rol, que se lee de la base de datos y no del token. Sin permiso responde `403` y lo anota en la bitácora |
+| Permisos distintos | Cuatro roles (admin, editor, usuario y lectura). Cada ruta revisa el rol, que se lee de la base de datos y no del token. Sin permiso responde `403` y lo anota en la bitácora |
 | Auditoría | Tabla `bitacora` con usuario, acción, IP y fecha: inicios y cierres de sesión, intentos fallidos, bloqueos, cambios y accesos sin permiso |
-| Base de datos segura | El back se conecta con `app_proyecto`, que no puede borrar tablas, crear roles, borrar usuarios ni editar o borrar la bitácora |
+| Base de datos segura | El back se conecta con `app_proyecto`, que no puede borrar tablas, crear roles de PostgreSQL ni editar o borrar la bitácora |
 
 ## Probar la seguridad (para la demo)
 

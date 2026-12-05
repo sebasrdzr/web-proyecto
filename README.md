@@ -28,9 +28,11 @@ Usuarios de prueba (solo existen en el back simulado):
 | Usuario | Contraseña | Rol |
 |---|---|---|
 | `admin` | `Admin123` | admin |
+| `editor` | `Editor123` | editor |
 | `maria` | `Maria123` | usuario |
+| `lector` | `Lector123` | lectura |
 
-Simula el login con bloqueo (5 intentos fallidos bloquean la cuenta 1 minuto), los permisos y los campos según el rol, y la bitácora. No tiene base de datos (al detenerlo vuelven los datos de ejemplo), no hashea contraseñas, sus tokens son falsos y no usa HTTPS, así que no cumple ningún requisito del back.
+Simula el login con bloqueo (5 intentos fallidos bloquean la cuenta 1 minuto), los permisos y los campos según el rol, y la bitácora. No incluye la administración de usuarios (`/usuarios`). No tiene base de datos (al detenerlo vuelven los datos de ejemplo), no hashea contraseñas, sus tokens son falsos y no usa HTTPS, así que no cumple ningún requisito del back.
 
 Para quitarlo cuando exista el back real, borra la carpeta `mock/`, el script `mock` de `package.json` y esta sección.
 
@@ -46,19 +48,33 @@ Todas las rutas, menos `/login` y `/salud`, reciben el token en el encabezado `A
 
 | Método y ruta | Envía | Responde |
 |---|---|---|
-| `POST /login` | `{ usuario, password }` | `{ token, rol }`, con `rol` igual a `admin` o `usuario` |
+| `POST /login` | `{ usuario, password }` | `{ token, rol, usuario }`, con `rol` igual a `admin`, `editor`, `usuario` o `lectura` |
 | `GET /items` | — | lista de registros (abajo, qué campos van según el rol) |
-| `POST /items` (solo admin) | `{ nombre, descripcion }` | cualquier 2xx |
-| `PUT /items/:id` (solo admin) | `{ nombre, descripcion }` | cualquier 2xx |
+| `POST /items` (admin, editor y usuario) | `{ nombre, descripcion }` | cualquier 2xx |
+| `PUT /items/:id` (admin y editor) | `{ nombre, descripcion }` | cualquier 2xx |
 | `DELETE /items/:id` (solo admin) | — | cualquier 2xx |
 | `GET /logs` (solo admin) | — | `[{ fecha, usuario, accion, ip }]`, del más reciente al más antiguo |
 | `POST /logout` | — | `204`; desde ese momento el token ya no sirve |
 | `GET /salud` | — | `{ ok: true }` si la API y la base de datos responden (sin token) |
 
+Administración de cuentas (solo admin; todavía no tiene pantalla en el front):
+
+| Método y ruta | Envía | Responde |
+|---|---|---|
+| `GET /usuarios` | — | `[{ id, usuario, rol, activo, intentos_fallidos, bloqueado_hasta, creado_en }]`, nunca la contraseña |
+| `POST /usuarios` | `{ usuario, password, rol }` | `201` con la cuenta creada; `409` si el usuario ya existe |
+| `PATCH /usuarios/:id/rol` | `{ rol }` | la cuenta actualizada |
+| `PATCH /usuarios/:id/estado` | `{ activo }` (`true` o `false`) | la cuenta actualizada |
+| `PATCH /usuarios/:id/password` | `{ password }` | `{ mensaje }`; además la desbloquea |
+| `DELETE /usuarios/:id` | — | `204` |
+
+- Al cambiar el rol, el estado o la contraseña de una cuenta, sus sesiones abiertas dejan de servir.
+- Nadie puede eliminar su propia cuenta, ni quitar, desactivar o eliminar al último administrador activo (`409`).
+
 Campos de cada registro en `GET /items`:
 
-- **admin:** `id`, `nombre`, `descripcion`, `creado_por`, `actualizado_en`
-- **usuario:** `id`, `nombre`, `descripcion`, `actualizado_en`
+- **admin y editor:** `id`, `nombre`, `descripcion`, `creado_por`, `actualizado_en`
+- **usuario y lectura:** `id`, `nombre`, `descripcion`, `actualizado_en`
 
 El back debe mandarle a cada rol solo los campos que puede ver. Si los manda todos y el front solo esconde columnas, cualquiera los ve en las herramientas del navegador. Las fechas van en formato ISO, por ejemplo `2026-11-29T20:55:00Z`.
 
@@ -73,14 +89,16 @@ Códigos de error:
 
 Hay un solo panel (`/dashboard`) que cambia según el rol. Lo que ve y puede hacer cada rol está en `src/roles.js`:
 
-| | admin | usuario |
-|---|---|---|
-| Columnas | ID, nombre, descripción, creado por, actualizado | nombre, descripción, actualizado |
-| Agregar y editar registros | Sí | No |
-| Eliminar registros | Sí | No (pendiente de decidir) |
-| Ver la bitácora de auditoría | Sí | No |
+| | admin | editor | usuario | lectura |
+|---|---|---|---|---|
+| Columnas | ID, nombre, descripción, creado por, actualizado | igual que admin | ID, nombre, descripción, actualizado | igual que usuario |
+| Agregar registros | Sí | Sí | Sí | No |
+| Editar registros | Sí | Sí | No | No |
+| Eliminar registros | Sí | No | No | No |
+| Ver la bitácora de auditoría | Sí | No | No | No |
+| Administrar cuentas | Sí | No | No | No |
 
-Para cambiar un permiso hay que editar `src/roles.js` (front), `backend/src/permisos.js` (back) y, si lo usan, `mock/back-simulado.mjs`. El front solo esconde botones y secciones; quien protege de verdad es el back, que revisa el rol en cada ruta y responde `403` cuando no hay permiso.
+Para cambiar un permiso hay que editar `src/roles.js` (front), `backend/src/permisos.js` (back) y, si lo usan, `mock/back-simulado.mjs`. Para agregar un rol, además hay que agregarlo en `usuarios_rol_check` de `backend/sql/01-esquema.sql`. El front solo esconde botones y secciones; quien protege de verdad es el back, que revisa el rol en cada ruta y responde `403` cuando no hay permiso.
 
 ## Validación en el front
 

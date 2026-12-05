@@ -17,19 +17,25 @@ const BLOQUEO_MS = 60 * 1000;
 const USUARIOS = [
   { usuario: 'admin', password: 'Admin123', rol: 'admin', token: 'token-simulado-admin' },
   { usuario: 'maria', password: 'Maria123', rol: 'usuario', token: 'token-simulado-maria' },
+  { usuario: 'editor', password: 'Editor123', rol: 'editor', token: 'token-simulado-editor' },
+  { usuario: 'lector', password: 'Lector123', rol: 'lectura', token: 'token-simulado-lector' },
 ];
 
-// Qué puede hacer cada rol. Debe coincidir con src/roles.js: allá el front solo
-// esconde botones, aquí es donde de verdad se permite o se rechaza (403).
+// Qué puede hacer cada rol. Debe coincidir con src/roles.js y backend/src/permisos.js:
+// allá el front solo esconde botones, aquí es donde se permite o se rechaza (403).
 const PERMISOS = {
   admin: { crear: true, editar: true, eliminar: true, verBitacora: true },
-  usuario: { crear: false, editar: false, eliminar: false, verBitacora: false },
+  editor: { crear: true, editar: true, eliminar: false, verBitacora: false },
+  usuario: { crear: true, editar: false, eliminar: false, verBitacora: false },
+  lectura: { crear: false, editar: false, eliminar: false, verBitacora: false },
 };
 
 // Campos que recibe cada rol en GET /items: el back decide qué datos salen, no el front
 const CAMPOS_POR_ROL = {
   admin: ['id', 'nombre', 'descripcion', 'creado_por', 'actualizado_en'],
+  editor: ['id', 'nombre', 'descripcion', 'creado_por', 'actualizado_en'],
   usuario: ['id', 'nombre', 'descripcion', 'actualizado_en'],
+  lectura: ['id', 'nombre', 'descripcion', 'actualizado_en'],
 };
 
 // CORS: solo se aceptan peticiones de páginas abiertas en este equipo.

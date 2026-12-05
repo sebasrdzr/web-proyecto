@@ -1,4 +1,3 @@
-
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -8,8 +7,11 @@ import { consulta } from './db.js';
 import { PERMISOS } from './permisos.js';
 import { MAX_PASSWORD, validarUsuario } from './validacion.js';
 
+// Si el usuario no existe se compara contra este hash de todos modos, para que la
+// respuesta tarde lo mismo y no delate qué usuarios existen
 const HASH_FALSO = bcrypt.hashSync('usuario-que-no-existe', 12);
 
+// POST /api/login
 export async function iniciarSesion(req, res) {
   const usuario = typeof req.body?.usuario === 'string'
     ? req.body.usuario.trim()
@@ -21,6 +23,7 @@ export async function iniciarSesion(req, res) {
 
   const errorUsuario = validarUsuario(usuario);
 
+  // bcrypt solo toma en cuenta los primeros 72 bytes de la contraseña
   if (errorUsuario || !password || password.length > MAX_PASSWORD ||
       Buffer.byteLength(password, 'utf8') > 72) {
     await anotar(req, usuario, 'Intento de inicio de sesión con datos no válidos');
@@ -53,6 +56,7 @@ export async function iniciarSesion(req, res) {
 
   if (!cuenta || !correcta || !cuenta.activo) {
     if (cuenta && cuenta.activo && !correcta) {
+      // Suma el intento; al llegar al máximo, bloquea la cuenta y reinicia el contador
       const { rows: [estado] } = await consulta(
         `UPDATE usuarios
             SET intentos_fallidos =
@@ -79,10 +83,14 @@ export async function iniciarSesion(req, res) {
         usuario,
         `Intento fallido (${estado.intentos_fallidos} de ${config.maxIntentos})`,
       );
+    } else if (!cuenta) {
+      await anotar(req, usuario, 'Intento de inicio de sesión con un usuario que no existe');
     } else {
-      await anotar(req, usuario, 'Inicio de sesión rechazado');
+      await anotar(req, usuario, 'Intentó entrar con una cuenta desactivada');
     }
 
+    // Mismo mensaje en todos los casos: no se dice si falló el usuario, la contraseña
+    // o si la cuenta está desactivada
     return res.status(401).json({
       mensaje: 'Usuario o contraseña incorrectos.',
     });
@@ -95,17 +103,18 @@ export async function iniciarSesion(req, res) {
     [cuenta.id],
   );
 
+  // El token no lleva el rol: el back lo lee de la base de datos en cada petición
   const token = jwt.sign(
     {
       usuario: cuenta.usuario,
-      ver: cuenta.token_version,
+      ver: cuenta.token_version, // si la versión de la cuenta cambia, este token deja de servir
     },
     config.jwtSecreto,
     {
       algorithm: 'HS256',
       expiresIn: config.jwtExpira,
       subject: String(cuenta.id),
-      jwtid: randomUUID(),
+      jwtid: randomUUID(), // identifica este token para poder revocarlo al cerrar sesión
     },
   );
 
@@ -118,6 +127,7 @@ export async function iniciarSesion(req, res) {
   });
 }
 
+// POST /api/logout: el token deja de servir aunque todavía no haya vencido
 export async function cerrarSesion(req, res) {
   await consulta(
     `INSERT INTO tokens_revocados (jti, expira_en)
@@ -127,13 +137,14 @@ export async function cerrarSesion(req, res) {
   );
 
   await consulta(
-    'DELETE FROM tokens_revocados WHERE expira_en < now()',
+    'DELETE FROM tokens_revocados WHERE expira_en < now()', // limpia los que ya vencieron
   );
 
   await anotar(req, req.usuario.usuario, 'Cerró sesión');
   res.status(204).end();
 }
 
+// Middleware: exige un token válido y deja en req.usuario quién hace la petición
 export async function autenticar(req, res, next) {
   const cabecera = req.get('authorization') ?? '';
   const token = cabecera.startsWith('Bearer ')
@@ -158,6 +169,9 @@ export async function autenticar(req, res, next) {
     });
   }
 
+  // El rol se lee de la base de datos, no del token: si cambia, aplica de inmediato.
+  // La sesión deja de servir si la cuenta se borra o se desactiva, si su token_version
+  // cambió (nuevo rol o nueva contraseña) o si el token se revocó al cerrar sesión.
   const { rows } = await consulta(
     `SELECT u.id, u.usuario, u.rol
        FROM usuarios u
@@ -192,6 +206,7 @@ const ACCIONES = {
   gestionarUsuarios: 'administrar usuarios',
 };
 
+// Middleware: deja pasar solo si el rol tiene el permiso; si no, 403 y queda anotado
 export function permitir(accion) {
   return async (req, res, next) => {
     if (PERMISOS[req.usuario.rol]?.[accion]) {
